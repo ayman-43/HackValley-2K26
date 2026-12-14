@@ -350,7 +350,10 @@ async function api(url, req, res, bodyText = '') {
         (!agency || norm(x.agency) === agency || norm(x.agency_name) === agency)
       );
       const total = rows.length;
-      if (url.searchParams.get('all') === '1' && !q && !agency) {
+      // A plain request (what the Nagrik app sends) gets the full directory in the upstream shape
+      // ({agencies, officials, councillors, helplines}); the app rejects the paged shape.
+      const paged = ['page', 'limit', 'per_page'].some((k) => url.searchParams.has(k));
+      if ((url.searchParams.get('all') === '1' || !paged) && !q && !agency) {
         return json(res, 200, {
           city: 'BLR',
           officials: rows,

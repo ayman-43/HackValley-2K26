@@ -556,9 +556,11 @@ if (isRoadsPath(url.pathname)) return proxyToRoads(req, res);
           headers: { Accept: 'application/json' },
           signal: AbortSignal.timeout(5000)
         });
-        if (proxied.ok) {
+        // Only trust a real manifest. When nagrik.in.net ships a new build it answers our (older) version with
+        // 204 + x-remix-reload-document and an empty body; passing that on as 200 broke every in-app link.
+        if (proxied.status === 200) {
           const text = await proxied.text();
-          return sendBody(res, 200, text, 'application/json; charset=utf-8');
+          if (text.trim().startsWith('{')) return sendBody(res, 200, text, 'application/json; charset=utf-8');
         }
       } catch {}
       // Fallback to local manifest-routes.json
